@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# MLflow
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Datasets
+*.csv
+
+# Saved models
+*.pkl
+*.joblib
