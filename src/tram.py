@@ -91,21 +91,73 @@ not_closed = df_final[df_final["incident_state"].astype(str).str.strip().str.low
 print(not_closed["number"])
 print(f"not_closed printed")
 
+#=============================================================
+#      Feature Prep
+#=============================================================
 
-print(
-    df_final.loc[
-        df_final["number"] == "INC0000261",
-        ["number", "incident_state", "sys_updated_at", "sys_mod_count"]
-    ]
+# selecting features from the dataset for the model to use
+features = ["category", "symptom", "impact", "urgency", "priority",
+            "location", "contact_type", "subcategory"]
+
+
+df_initial_drop_sla = df_initial.drop(columns = ["made_sla"])
+
+df_initial_with_final_sla = df_initial_drop_sla.merge(
+    df_final[["number", "made_sla"]],
+    on = "number",
+    how = "inner"
+    )
+
+# joining the made_sla from the final closed versions to the intial updated versions of the incident
+# this allows for comparison with the made_sla values predicted by the model
+
+df_model = df_initial_with_final_sla
+
+X = df_model[features].copy()
+y = df_model["made_sla"]
+
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
 )
 
 
-print(
-    not_closed.loc[
-        not_closed["number"] == "INC0000261",
-        ["number", "incident_state", "sys_updated_at", "sys_mod_count"]
-    ]
-)
+#=============================================================
+#       One Hot Encoder
+#=============================================================
 
-print(len(df_final))
-print(len(not_closed))
+# One Hot Encoder lets categorical data be converted into a form
+# that Random Forest can model over
+
+#define categorical features for the encoder to change
+
+categorical_features = ["category", "subcategory", "symptom", 
+                        "location", "contact_type"]
+
+preprocessor = ColumnTransformer(transformers = [
+("cat", OneHotEncoder(handle_unknown = "ignore"), categorical_features)
+], remainder = "passthrough"
+)
+# One hot encoder selects and converts features listed in categorical_features
+# leaving other features untouched
+
+#=============================================================
+#       Model
+#=============================================================
+
+model = Pipeline([("preprocessor", preprocessor),
+    ("classifier", RandomForestClassifier(
+        n_estimators = 100,class_weight = "balanced",
+        random_state = 17))   
+    ])
+# balanced weight selected as the dataset contains more made_sla = True
+# which would push it towards better predicting the True and not the False case
+
+
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
