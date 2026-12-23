@@ -159,7 +159,7 @@ model = Pipeline([("preprocessor", preprocessor),
 
 #Implementing MLflow tracking points
 
-with mlflow.start_run(run_name = "Random Forest Model")
+with mlflow.start_run(run_name = "Random Forest Model"):
 
     model.fit(X_train, y_train)
 
@@ -171,3 +171,22 @@ with mlflow.start_run(run_name = "Random Forest Model")
     mlflow.log_param("class_weight", "balanced")
     mlflow.log_param("random_state", 17)
     mlflow.log_param("feature_count", len(features))
+
+    mlflow.log_metric("accuracy", accuracy_score(
+        y_test, y_pred
+    ))
+    mlflow.log_metric("macro_f1", f1_score(
+        y_test, y_pred , average = "macro"
+    ))
+
+
+    mlflow.log_metric("breach_recall", recall_score(
+      y_test, y_pred, pos_label = False))
+
+
+    mlflow.sklearn.log_model(model,
+                             name = "random_forest_model",
+                             serialization_format = "skops",
+                             skops_trusted_types = ["sklearn.tree._tree.Tree"])
+
+# trusted type necessary to prevent untrusted type error
