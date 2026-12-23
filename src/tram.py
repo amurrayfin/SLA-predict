@@ -59,12 +59,17 @@ df = pd.read_csv(r"datasets\Clean Set .csv")
 #       Preparing Dataset for Modelling
 #=============================================================
 
+df["sys_created_at"] = pd.to_datetime(df["sys_created_at"], format="%d/%m/%Y %H:%M")
+df["sys_updated_at"] = pd.to_datetime(df["sys_updated_at"], format="%d/%m/%Y %H:%M")
+df["sys_mod_count"] = pd.to_numeric(df["sys_mod_count"])
+
 # The same incident can have multiple entries, so the initial update of
 # a given Incident Number must be selected for prediction
 
-df_initial =( df.sort_values(["sys_updated_at"])
+df_initial =( df.sort_values(["sys_updated_at", "sys_mod_count"])
              .drop_duplicates(subset = "number", keep = "first")
-             .copy)
+             .copy()
+             )
 # Sorts incidents by their amount of updates and the times they were updated at
 # it then removes any duplicates of "number" which is the incident ID, keeping 
 # only the first instance of it
@@ -73,14 +78,34 @@ df_initial =( df.sort_values(["sys_updated_at"])
 # To test the accurracy of the model, the final updated version of an incident
 # is needed. These store whether or not an incident did actually breach its SLA.
 
-df_final = ( df.sort_values("sys_updated_at")
+df_final = ( df.sort_values(["sys_updated_at", "sys_mod_count"])
              .drop_duplicates(subset = "number", keep = "last")
-             .copy())
+             .copy()
+             )
 # works the same as above only keeping the last version of each 
 # incident as sorted.
 
 # Want to be sure that every incident is actually resolved or "Closed"
 # so implement system to print out any incidents that are not closed
-not_closed = df_final[df_final["incident_state"] != "Closed"]
+not_closed = df_final[df_final["incident_state"].astype(str).str.strip().str.lower() != "closed"]
 print(not_closed["number"])
 print(f"not_closed printed")
+
+
+print(
+    df_final.loc[
+        df_final["number"] == "INC0000261",
+        ["number", "incident_state", "sys_updated_at", "sys_mod_count"]
+    ]
+)
+
+
+print(
+    not_closed.loc[
+        not_closed["number"] == "INC0000261",
+        ["number", "incident_state", "sys_updated_at", "sys_mod_count"]
+    ]
+)
+
+print(len(df_final))
+print(len(not_closed))
