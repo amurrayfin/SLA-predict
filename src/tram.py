@@ -54,3 +54,33 @@ from sklearn.metrics import (
 # Dataset has undergone some preprocessing in another code file.
 
 df = pd.read_csv(r"datasets\Clean Set .csv")
+
+#=============================================================
+#       Preparing Dataset for Modelling
+#=============================================================
+
+# The same incident can have multiple entries, so the initial update of
+# a given Incident Number must be selected for prediction
+
+df_initial =( df.sort_values(["sys_updated_at"])
+             .drop_duplicates(subset = "number", keep = "first")
+             .copy)
+# Sorts incidents by their amount of updates and the times they were updated at
+# it then removes any duplicates of "number" which is the incident ID, keeping 
+# only the first instance of it
+# it then copies this modified dataset and saves it as df_initial
+
+# To test the accurracy of the model, the final updated version of an incident
+# is needed. These store whether or not an incident did actually breach its SLA.
+
+df_final = ( df.sort_values("sys_updated_at")
+             .drop_duplicates(subset = "number", keep = "last")
+             .copy())
+# works the same as above only keeping the last version of each 
+# incident as sorted.
+
+# Want to be sure that every incident is actually resolved or "Closed"
+# so implement system to print out any incidents that are not closed
+not_closed = df_final[df_final["incident_state"] != "Closed"]
+print(not_closed["number"])
+print(f"not_closed printed")
