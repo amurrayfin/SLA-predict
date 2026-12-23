@@ -157,7 +157,17 @@ model = Pipeline([("preprocessor", preprocessor),
 # balanced weight selected as the dataset contains more made_sla = True
 # which would push it towards better predicting the True and not the False case
 
+#Implementing MLflow tracking points
 
-model.fit(X_train, y_train)
+with mlflow.start_run(run_name = "Random Forest Model")
 
-y_pred = model.predict(X_test)
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+
+    #param recording
+    mlflow.log_param("model_type", "RandomForestClassifier")
+    mlflow.log_param("n_estimators", 100)
+    mlflow.log_param("class_weight", "balanced")
+    mlflow.log_param("random_state", 17)
+    mlflow.log_param("feature_count", len(features))
